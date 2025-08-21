@@ -1,0 +1,1066 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EchoQuest - Sang Penjaga Suara Digital</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Inter:wght@400;500;600&display=swap');
+        
+        .game-font { font-family: 'Orbitron', monospace; }
+        .text-font { font-family: 'Inter', sans-serif; }
+        
+        .glow {
+            box-shadow: 0 0 20px rgba(59, 130, 246, 0.5);
+            animation: pulse-glow 2s infinite;
+        }
+        
+        @keyframes pulse-glow {
+            0%, 100% { box-shadow: 0 0 20px rgba(59, 130, 246, 0.5); }
+            50% { box-shadow: 0 0 30px rgba(59, 130, 246, 0.8); }
+        }
+        
+        .ai-companion {
+            animation: float 3s ease-in-out infinite;
+        }
+        
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+        
+        .correct-answer {
+            animation: correctPulse 0.6s ease-out;
+        }
+        
+        @keyframes correctPulse {
+            0% { transform: scale(1); background-color: rgb(34, 197, 94); }
+            50% { transform: scale(1.05); background-color: rgb(22, 163, 74); }
+            100% { transform: scale(1); background-color: rgb(34, 197, 94); }
+        }
+        
+        .wrong-answer {
+            animation: wrongShake 0.6s ease-out;
+        }
+        
+        @keyframes wrongShake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+        
+        .level-complete {
+            animation: levelCompleteZoom 1s ease-out;
+        }
+        
+        @keyframes levelCompleteZoom {
+            0% { transform: scale(0.8); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        
+        .star-animation {
+            animation: starTwinkle 1.5s ease-in-out infinite;
+        }
+        
+        @keyframes starTwinkle {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.7; transform: scale(1.2); }
+        }
+        
+        .drag-item {
+            cursor: grab;
+            transition: all 0.3s ease;
+        }
+        
+        .drag-item:hover {
+            transform: scale(1.05);
+        }
+        
+        .drag-item.dragging {
+            cursor: grabbing;
+            transform: rotate(5deg) scale(1.1);
+            z-index: 1000;
+        }
+        
+        .drop-zone {
+            transition: all 0.3s ease;
+        }
+        
+        .drop-zone.drag-over {
+            background-color: rgba(59, 130, 246, 0.2);
+            border-color: rgb(59, 130, 246);
+            transform: scale(1.02);
+        }
+        
+        .virus-effect {
+            animation: virusGlitch 0.5s ease-in-out infinite;
+        }
+        
+        @keyframes virusGlitch {
+            0%, 100% { filter: hue-rotate(0deg); }
+            25% { filter: hue-rotate(90deg); }
+            50% { filter: hue-rotate(180deg); }
+            75% { filter: hue-rotate(270deg); }
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-slate-900 via-purple-900 to-slate-900 min-h-screen text-white overflow-x-hidden">
+    <!-- Background Stars -->
+    <div class="fixed inset-0 overflow-hidden pointer-events-none">
+        <div class="absolute top-10 left-10 w-2 h-2 bg-white rounded-full star-animation"></div>
+        <div class="absolute top-32 right-20 w-1 h-1 bg-blue-300 rounded-full star-animation" style="animation-delay: 0.5s;"></div>
+        <div class="absolute top-64 left-1/4 w-1.5 h-1.5 bg-purple-300 rounded-full star-animation" style="animation-delay: 1s;"></div>
+        <div class="absolute bottom-32 right-1/3 w-2 h-2 bg-cyan-300 rounded-full star-animation" style="animation-delay: 1.5s;"></div>
+        <div class="absolute bottom-64 left-1/2 w-1 h-1 bg-white rounded-full star-animation" style="animation-delay: 2s;"></div>
+    </div>
+
+    <!-- Game Container -->
+    <div id="gameContainer" class="relative z-10">
+        
+        <!-- Welcome Screen -->
+        <div id="welcomeScreen" class="min-h-screen flex items-center justify-center p-6">
+            <div class="max-w-4xl mx-auto text-center">
+                <div class="mb-8">
+                    <h1 class="game-font text-6xl md:text-8xl font-black mb-4 bg-gradient-to-r from-cyan-400 via-blue-500 to-purple-600 bg-clip-text text-transparent">
+                        ✨ EchoQuest
+                    </h1>
+                    <p class="game-font text-2xl md:text-3xl text-cyan-300 mb-2">Sang Penjaga Suara Digital</p>
+                    <p class="text-font text-lg text-gray-300 max-w-2xl mx-auto">
+                        Selamatkan dunia digital dari Virus Hening yang merusak jaringan VoIP! 
+                        Jelajahi 5 level menantang dan jadilah Guardian of Echo!
+                    </p>
+                </div>
+                
+                <!-- AI Companion Introduction -->
+                <div class="ai-companion mb-8">
+                    <div class="w-32 h-32 mx-auto mb-4 bg-gradient-to-br from-cyan-400 to-blue-600 rounded-full flex items-center justify-center glow">
+                        <span class="text-4xl">🤖</span>
+                    </div>
+                    <div class="bg-slate-800/50 backdrop-blur-sm rounded-xl p-4 max-w-md mx-auto border border-cyan-500/30">
+                        <p class="text-cyan-300 font-semibold mb-2">Echo AI - Pendamping Anda</p>
+                        <p class="text-sm text-gray-300">"Halo, calon Guardian! Saya Echo AI, akan membantu Anda menyelamatkan dunia digital. Siap memulai petualangan?"</p>
+                    </div>
+                </div>
+                
+                <button onclick="showPlayerForm()" class="glow bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-600 hover:to-blue-700 px-8 py-4 rounded-xl font-bold text-xl transition-all duration-300 transform hover:scale-105">
+                    🚀 Mulai Petualangan
+                </button>
+            </div>
+        </div>
+
+        <!-- Player Registration Form -->
+        <div id="playerForm" class="hidden min-h-screen flex items-center justify-center p-6">
+            <div class="max-w-2xl mx-auto">
+                <div class="bg-slate-800/70 backdrop-blur-sm rounded-2xl p-8 border border-cyan-500/30">
+                    <h2 class="game-font text-3xl font-bold text-center mb-6 text-cyan-300">Data Pemain</h2>
+                    
+                    <div class="space-y-6">
+                        <div>
+                            <label class="block text-sm font-semibold mb-2 text-gray-300">Nama Pemain</label>
+                            <input type="text" id="playerName" class="w-full px-4 py-3 bg-slate-700 border border-slate-600 rounded-lg focus:border-cyan-500 focus:outline-none text-white" placeholder="Masukkan nama Anda">
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-semibold mb-2 text-gray-300">Kelas & Jurusan</label>
+                            <select id="playerClass" class="w-full px-4 py-3 bg-slate-700 border border-slate-600 rounded-lg focus:border-cyan-500 focus:outline-none text-white">
+                                <option value="">Pilih Kelas & Jurusan</option>
+                                <option value="XI TKJ A">XI TKJ A</option>
+                                <option value="XI TKJ B">XI TKJ B</option>
+                                <option value="XI RPL A">XI RPL A</option>
+                                <option value="XI RPL B">XI RPL B</option>
+                            </select>
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-semibold mb-2 text-gray-300">Avatar Tech Explorer</label>
+                            <div class="grid grid-cols-4 gap-4">
+                                <div class="avatar-option cursor-pointer p-3 bg-slate-700 rounded-lg border-2 border-transparent hover:border-cyan-500 transition-all text-center" data-avatar="🧑‍💻">
+                                    <div class="text-3xl mb-1">🧑‍💻</div>
+                                    <div class="text-xs">Coder</div>
+                                </div>
+                                <div class="avatar-option cursor-pointer p-3 bg-slate-700 rounded-lg border-2 border-transparent hover:border-cyan-500 transition-all text-center" data-avatar="👩‍🔬">
+                                    <div class="text-3xl mb-1">👩‍🔬</div>
+                                    <div class="text-xs">Scientist</div>
+                                </div>
+                                <div class="avatar-option cursor-pointer p-3 bg-slate-700 rounded-lg border-2 border-transparent hover:border-cyan-500 transition-all text-center" data-avatar="🤖">
+                                    <div class="text-3xl mb-1">🤖</div>
+                                    <div class="text-xs">Cyborg</div>
+                                </div>
+                                <div class="avatar-option cursor-pointer p-3 bg-slate-700 rounded-lg border-2 border-transparent hover:border-cyan-500 transition-all text-center" data-avatar="👨‍🚀">
+                                    <div class="text-3xl mb-1">👨‍🚀</div>
+                                    <div class="text-xs">Explorer</div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-semibold mb-2 text-gray-300">Tingkat Kesulitan</label>
+                            <div class="grid grid-cols-3 gap-4">
+                                <div class="difficulty-option cursor-pointer p-4 bg-green-600/20 border-2 border-green-500 rounded-lg hover:bg-green-600/30 transition-all text-center" data-difficulty="easy">
+                                    <div class="text-2xl mb-1">😊</div>
+                                    <div class="font-semibold">Mudah</div>
+                                    <div class="text-xs text-gray-300">5 detik per soal</div>
+                                </div>
+                                <div class="difficulty-option cursor-pointer p-4 bg-yellow-600/20 border-2 border-yellow-500 rounded-lg hover:bg-yellow-600/30 transition-all text-center" data-difficulty="medium">
+                                    <div class="text-2xl mb-1">🤔</div>
+                                    <div class="font-semibold">Sedang</div>
+                                    <div class="text-xs text-gray-300">3 detik per soal</div>
+                                </div>
+                                <div class="difficulty-option cursor-pointer p-4 bg-red-600/20 border-2 border-red-500 rounded-lg hover:bg-red-600/30 transition-all text-center" data-difficulty="hard">
+                                    <div class="text-2xl mb-1">😤</div>
+                                    <div class="font-semibold">Sulit</div>
+                                    <div class="text-xs text-gray-300">1 detik per soal</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <button onclick="startGame()" class="w-full mt-8 glow bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-600 hover:to-blue-700 px-6 py-4 rounded-xl font-bold text-lg transition-all duration-300 transform hover:scale-105">
+                        🎮 Mulai Game
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Game HUD -->
+        <div id="gameHUD" class="hidden fixed top-0 left-0 right-0 z-50 bg-slate-900/80 backdrop-blur-sm border-b border-cyan-500/30 p-4">
+            <div class="max-w-7xl mx-auto flex justify-between items-center">
+                <div class="flex items-center space-x-6">
+                    <div class="flex items-center space-x-2">
+                        <span id="playerAvatar" class="text-2xl">🧑‍💻</span>
+                        <span id="playerNameDisplay" class="font-semibold text-cyan-300">Player</span>
+                    </div>
+                    <div class="text-sm text-gray-300">
+                        Level <span id="currentLevel" class="text-cyan-300 font-bold">1</span>
+                    </div>
+                </div>
+                
+                <div class="flex items-center space-x-6">
+                    <div class="flex items-center space-x-2">
+                        <span class="text-yellow-400">⭐</span>
+                        <span id="currentScore" class="font-bold text-yellow-400">0</span>
+                    </div>
+                    <div id="timerDisplay" class="hidden flex items-center space-x-2">
+                        <span class="text-red-400">⏱️</span>
+                        <span id="timeLeft" class="font-bold text-red-400">30</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- AI Companion -->
+        <div id="aiCompanion" class="hidden fixed bottom-6 right-6 z-50">
+            <div class="ai-companion">
+                <div class="bg-slate-800/90 backdrop-blur-sm rounded-xl p-4 max-w-xs border border-cyan-500/30 mb-4" id="aiMessage">
+                    <div class="flex items-start space-x-3">
+                        <div class="w-10 h-10 bg-gradient-to-br from-cyan-400 to-blue-600 rounded-full flex items-center justify-center flex-shrink-0">
+                            <span class="text-lg">🤖</span>
+                        </div>
+                        <div>
+                            <p class="text-cyan-300 font-semibold text-sm mb-1">Echo AI</p>
+                            <p id="aiText" class="text-sm text-gray-300">Selamat datang di EchoQuest!</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Level Screens -->
+        <div id="levelScreen" class="hidden min-h-screen pt-20 pb-6 px-6">
+            <div class="max-w-6xl mx-auto">
+                
+                <!-- Level Header -->
+                <div class="text-center mb-8">
+                    <h2 id="levelTitle" class="game-font text-4xl font-bold mb-2 text-cyan-300">Level 1 - Pulau Suara</h2>
+                    <p id="levelDescription" class="text-lg text-gray-300 max-w-2xl mx-auto">Pelajari konsep dasar VoIP dan cara kerjanya</p>
+                </div>
+
+                <!-- Level Content -->
+                <div id="levelContent" class="bg-slate-800/50 backdrop-blur-sm rounded-2xl p-8 border border-cyan-500/30">
+                    <!-- Content will be dynamically loaded -->
+                </div>
+
+                <!-- Navigation Buttons -->
+                <div class="flex justify-center mt-8 space-x-4">
+                    <button id="prevBtn" onclick="previousLevel()" class="hidden px-6 py-3 bg-slate-600 hover:bg-slate-500 rounded-lg font-semibold transition-all">
+                        ← Sebelumnya
+                    </button>
+                    <button id="nextBtn" onclick="nextLevel()" class="hidden px-6 py-3 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-600 hover:to-blue-700 rounded-lg font-semibold transition-all">
+                        Selanjutnya →
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Level Complete Screen -->
+        <div id="levelCompleteScreen" class="hidden min-h-screen flex items-center justify-center p-6">
+            <div class="max-w-2xl mx-auto text-center level-complete">
+                <div class="mb-8">
+                    <div class="text-8xl mb-4">🎉</div>
+                    <h2 class="game-font text-4xl font-bold mb-4 text-cyan-300">Level Selesai!</h2>
+                    <div class="bg-slate-800/70 backdrop-blur-sm rounded-xl p-6 border border-cyan-500/30">
+                        <div class="grid grid-cols-2 gap-6 text-center">
+                            <div>
+                                <div class="text-3xl font-bold text-yellow-400" id="levelScore">0</div>
+                                <div class="text-sm text-gray-300">Skor Level</div>
+                            </div>
+                            <div>
+                                <div class="text-3xl font-bold text-cyan-400" id="totalScore">0</div>
+                                <div class="text-sm text-gray-300">Total Skor</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="space-x-4">
+                    <button onclick="retryLevel()" class="px-6 py-3 bg-slate-600 hover:bg-slate-500 rounded-lg font-semibold transition-all">
+                        🔄 Coba Lagi
+                    </button>
+                    <button onclick="continueToNextLevel()" class="px-6 py-3 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-600 hover:to-blue-700 rounded-lg font-semibold transition-all">
+                        ➡️ Level Berikutnya
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Game Complete Screen -->
+        <div id="gameCompleteScreen" class="hidden min-h-screen flex items-center justify-center p-6">
+            <div class="max-w-3xl mx-auto text-center">
+                <div class="mb-8">
+                    <div class="text-8xl mb-4">🏆</div>
+                    <h2 class="game-font text-5xl font-bold mb-4 bg-gradient-to-r from-yellow-400 via-orange-500 to-red-500 bg-clip-text text-transparent">
+                        Selamat!
+                    </h2>
+                    <p class="text-2xl text-cyan-300 mb-4">Virus Hening Telah Dikalahkan!</p>
+                    <p class="text-lg text-gray-300 max-w-2xl mx-auto mb-8">
+                        Anda telah berhasil menyelamatkan dunia digital dan menjadi Guardian of Echo, 
+                        penjaga komunikasi dunia digital!
+                    </p>
+                </div>
+
+                <!-- Certificate -->
+                <div class="bg-gradient-to-br from-yellow-400/20 to-orange-500/20 border-2 border-yellow-400 rounded-2xl p-8 mb-8">
+                    <h3 class="game-font text-2xl font-bold mb-4 text-yellow-400">🏅 Sertifikat Digital</h3>
+                    <div class="bg-slate-800/50 rounded-xl p-6">
+                        <p class="text-lg mb-2">Diberikan kepada:</p>
+                        <p class="text-2xl font-bold text-cyan-300 mb-4" id="certificateName">Player Name</p>
+                        <p class="text-sm text-gray-300 mb-2">Telah menyelesaikan EchoQuest dengan skor:</p>
+                        <p class="text-3xl font-bold text-yellow-400" id="finalScore">0</p>
+                        <p class="text-sm text-gray-400 mt-4">Guardian of Echo - Penjaga Suara Digital</p>
+                    </div>
+                </div>
+
+                <button onclick="restartGame()" class="glow bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-600 hover:to-blue-700 px-8 py-4 rounded-xl font-bold text-xl transition-all duration-300 transform hover:scale-105">
+                    🔄 Main Lagi
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Game State
+        let gameState = {
+            currentLevel: 1,
+            score: 0,
+            playerData: {},
+            levelScores: [0, 0, 0, 0, 0],
+            difficulty: 'medium',
+            timeLimit: 30,
+            currentTimer: null
+        };
+
+        // Level Data
+        const levels = {
+            1: {
+                title: "Level 1 - Pulau Suara",
+                description: "Pelajari konsep dasar VoIP dan cara kerjanya",
+                material: "VoIP (Voice over Internet Protocol) adalah teknologi yang memungkinkan komunikasi suara melalui jaringan internet.",
+                type: "quiz",
+                questions: [
+                    {
+                        question: "Apa kepanjangan dari VoIP?",
+                        options: ["Voice over Internet Protocol", "Video over Internet Protocol", "Virtual over Internet Protocol", "Voice on Internet Platform"],
+                        correct: 0
+                    },
+                    {
+                        question: "Keuntungan utama VoIP dibanding telepon konvensional adalah?",
+                        options: ["Lebih mahal", "Biaya lebih murah", "Kualitas suara lebih buruk", "Tidak memerlukan internet"],
+                        correct: 1
+                    },
+                    {
+                        question: "VoIP mengubah suara menjadi?",
+                        options: ["Gelombang radio", "Data digital", "Sinyal analog", "Cahaya"],
+                        correct: 1
+                    }
+                ]
+            },
+            2: {
+                title: "Level 2 - Kota Kabel",
+                description: "Kenali perangkat keras dan perangkat lunak VoIP",
+                material: "Perangkat VoIP terdiri dari hardware seperti IP Phone, Gateway, Server dan software seperti Softphone.",
+                type: "drag-drop",
+                items: [
+                    { name: "IP Phone", category: "hardware", icon: "📞" },
+                    { name: "Softphone", category: "software", icon: "💻" },
+                    { name: "Gateway", category: "hardware", icon: "🌐" },
+                    { name: "VoIP Server", category: "hardware", icon: "🖥️" },
+                    { name: "Mobile App", category: "software", icon: "📱" },
+                    { name: "Headset", category: "hardware", icon: "🎧" }
+                ]
+            },
+            3: {
+                title: "Level 3 - Menara Protokol",
+                description: "Pahami protokol-protokol VoIP",
+                material: "Protokol VoIP utama: SIP (Session Initiation Protocol), RTP (Real-time Transport Protocol), H.323",
+                type: "quiz",
+                questions: [
+                    {
+                        question: "Protokol yang digunakan untuk memulai dan mengakhiri panggilan VoIP adalah?",
+                        options: ["RTP", "SIP", "HTTP", "FTP"],
+                        correct: 1
+                    },
+                    {
+                        question: "RTP singkatan dari?",
+                        options: ["Real-time Transport Protocol", "Rapid Transfer Protocol", "Remote Terminal Protocol", "Real Transfer Process"],
+                        correct: 0
+                    },
+                    {
+                        question: "H.323 adalah protokol untuk?",
+                        options: ["Transfer file", "Multimedia communication", "Email", "Web browsing"],
+                        correct: 1
+                    }
+                ]
+            },
+            4: {
+                title: "Level 4 - Benteng Keamanan",
+                description: "Pelajari ancaman dan solusi keamanan VoIP",
+                material: "Ancaman VoIP: Spam, DoS Attack, Penyadapan. Solusi: Enkripsi, Firewall, VPN",
+                type: "security-scenario",
+                scenarios: [
+                    {
+                        threat: "Serangan DoS pada server VoIP",
+                        solutions: ["Firewall", "Enkripsi", "VPN", "Antivirus"],
+                        correct: 0,
+                        explanation: "Firewall dapat memblokir serangan DoS dengan membatasi akses yang mencurigakan"
+                    },
+                    {
+                        threat: "Penyadapan panggilan VoIP",
+                        solutions: ["Firewall", "Enkripsi", "Antivirus", "Backup"],
+                        correct: 1,
+                        explanation: "Enkripsi melindungi data suara dari penyadapan dengan mengacak informasi"
+                    },
+                    {
+                        threat: "Akses tidak sah ke jaringan VoIP",
+                        solutions: ["Enkripsi", "VPN", "Antivirus", "Backup"],
+                        correct: 1,
+                        explanation: "VPN membuat tunnel aman untuk akses jaringan VoIP"
+                    }
+                ]
+            },
+            5: {
+                title: "Level 5 - Aula Aplikasi",
+                description: "Simulasi penerapan VoIP dalam berbagai bidang",
+                material: "VoIP digunakan di rumah, bisnis, call center, dan pendidikan dengan konfigurasi berbeda",
+                type: "simulation",
+                scenarios: [
+                    {
+                        context: "Call Center Perusahaan",
+                        requirement: "Menangani 100 panggilan bersamaan",
+                        options: [
+                            { device: "IP Phone Standar", capacity: "1 panggilan", suitable: false },
+                            { device: "VoIP Server + Multiple IP Phones", capacity: "100+ panggilan", suitable: true },
+                            { device: "Softphone di PC", capacity: "1 panggilan", suitable: false },
+                            { device: "Mobile VoIP App", capacity: "1 panggilan", suitable: false }
+                        ]
+                    }
+                ]
+            }
+        };
+
+        // AI Messages
+        const aiMessages = {
+            welcome: "Selamat datang di EchoQuest! Saya akan membantu Anda menyelamatkan dunia digital dari Virus Hening.",
+            level1: "Mari mulai dengan mempelajari dasar-dasar VoIP. Perhatikan baik-baik materinya!",
+            level2: "Sekarang kita akan mengenal perangkat VoIP. Seret item ke kategori yang tepat!",
+            level3: "Waktunya mempelajari protokol VoIP. Ini adalah jantung komunikasi digital!",
+            level4: "Hati-hati! Kita memasuki area berbahaya. Pilih solusi keamanan yang tepat!",
+            level5: "Level terakhir! Tunjukkan kemampuan Anda dalam menerapkan VoIP!",
+            correct: "Hebat! Jawaban Anda benar! 🎉",
+            wrong: "Jangan menyerah! Coba lagi dan pelajari materinya. 💪",
+            levelComplete: "Luar biasa! Anda telah menyelesaikan level ini dengan baik!",
+            gameComplete: "Selamat! Anda kini resmi menjadi Guardian of Echo, penjaga komunikasi dunia digital! 🏆"
+        };
+
+        // Initialize Game
+        function initGame() {
+            showScreen('welcomeScreen');
+            updateAIMessage(aiMessages.welcome);
+        }
+
+        // Screen Management
+        function showScreen(screenId) {
+            const screens = ['welcomeScreen', 'playerForm', 'levelScreen', 'levelCompleteScreen', 'gameCompleteScreen'];
+            screens.forEach(screen => {
+                document.getElementById(screen).classList.add('hidden');
+            });
+            document.getElementById(screenId).classList.remove('hidden');
+            
+            if (screenId === 'levelScreen') {
+                document.getElementById('gameHUD').classList.remove('hidden');
+                document.getElementById('aiCompanion').classList.remove('hidden');
+            } else {
+                document.getElementById('gameHUD').classList.add('hidden');
+                document.getElementById('aiCompanion').classList.add('hidden');
+            }
+        }
+
+        // Player Form Functions
+        function showPlayerForm() {
+            showScreen('playerForm');
+            setupFormListeners();
+        }
+
+        function setupFormListeners() {
+            // Avatar selection
+            document.querySelectorAll('.avatar-option').forEach(option => {
+                option.addEventListener('click', function() {
+                    document.querySelectorAll('.avatar-option').forEach(opt => opt.classList.remove('border-cyan-500'));
+                    this.classList.add('border-cyan-500');
+                    gameState.playerData.avatar = this.dataset.avatar;
+                });
+            });
+
+            // Difficulty selection
+            document.querySelectorAll('.difficulty-option').forEach(option => {
+                option.addEventListener('click', function() {
+                    document.querySelectorAll('.difficulty-option').forEach(opt => opt.classList.remove('ring-2', 'ring-white'));
+                    this.classList.add('ring-2', 'ring-white');
+                    gameState.difficulty = this.dataset.difficulty;
+                    
+                    // Set time limits based on difficulty
+                    const timeLimits = { easy: 45, medium: 30, hard: 15 };
+                    gameState.timeLimit = timeLimits[gameState.difficulty];
+                });
+            });
+        }
+
+        function startGame() {
+            const name = document.getElementById('playerName').value.trim();
+            const playerClass = document.getElementById('playerClass').value;
+            
+            if (!name || !playerClass || !gameState.playerData.avatar || !gameState.difficulty) {
+                alert('Mohon lengkapi semua data pemain!');
+                return;
+            }
+
+            gameState.playerData.name = name;
+            gameState.playerData.class = playerClass;
+            
+            // Update HUD
+            document.getElementById('playerNameDisplay').textContent = name;
+            document.getElementById('playerAvatar').textContent = gameState.playerData.avatar;
+            
+            // Start first level
+            gameState.currentLevel = 1;
+            loadLevel(1);
+            showScreen('levelScreen');
+        }
+
+        // Level Management
+        function loadLevel(levelNum) {
+            const level = levels[levelNum];
+            gameState.currentLevel = levelNum;
+            
+            // Update HUD
+            document.getElementById('currentLevel').textContent = levelNum;
+            document.getElementById('currentScore').textContent = gameState.score;
+            
+            // Update level info
+            document.getElementById('levelTitle').textContent = level.title;
+            document.getElementById('levelDescription').textContent = level.description;
+            
+            // Load level content
+            const content = document.getElementById('levelContent');
+            content.innerHTML = generateLevelContent(level);
+            
+            // Update AI message
+            updateAIMessage(aiMessages[`level${levelNum}`]);
+            
+            // Setup level-specific interactions
+            setupLevelInteractions(level);
+        }
+
+        function generateLevelContent(level) {
+            let html = `
+                <div class="mb-8">
+                    <h3 class="text-xl font-bold mb-4 text-cyan-300">📚 Materi</h3>
+                    <div class="bg-slate-700/50 rounded-lg p-6 mb-6">
+                        <p class="text-gray-300">${level.material}</p>
+                    </div>
+                </div>
+            `;
+
+            if (level.type === 'quiz') {
+                html += generateQuizContent(level.questions);
+            } else if (level.type === 'drag-drop') {
+                html += generateDragDropContent(level.items);
+            } else if (level.type === 'security-scenario') {
+                html += generateSecurityContent(level.scenarios);
+            } else if (level.type === 'simulation') {
+                html += generateSimulationContent(level.scenarios);
+            }
+
+            return html;
+        }
+
+        function generateQuizContent(questions) {
+            let html = '<div class="space-y-6">';
+            
+            questions.forEach((q, index) => {
+                html += `
+                    <div class="quiz-question bg-slate-700/50 rounded-lg p-6" data-question="${index}">
+                        <h4 class="text-lg font-semibold mb-4 text-white">${index + 1}. ${q.question}</h4>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                `;
+                
+                q.options.forEach((option, optIndex) => {
+                    html += `
+                        <button class="quiz-option text-left p-3 bg-slate-600 hover:bg-slate-500 rounded-lg transition-all border-2 border-transparent hover:border-cyan-500" 
+                                data-question="${index}" data-option="${optIndex}">
+                            ${String.fromCharCode(65 + optIndex)}. ${option}
+                        </button>
+                    `;
+                });
+                
+                html += '</div></div>';
+            });
+            
+            html += '</div>';
+            return html;
+        }
+
+        function generateDragDropContent(items) {
+            return `
+                <div class="mb-6">
+                    <h3 class="text-xl font-bold mb-4 text-cyan-300">🎯 Seret item ke kategori yang tepat</h3>
+                    
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        <!-- Items to drag -->
+                        <div class="lg:col-span-1">
+                            <h4 class="font-semibold mb-3 text-gray-300">Item VoIP</h4>
+                            <div id="dragItems" class="space-y-2">
+                                ${items.map(item => `
+                                    <div class="drag-item bg-slate-600 p-3 rounded-lg cursor-grab flex items-center space-x-3" 
+                                         draggable="true" data-category="${item.category}">
+                                        <span class="text-2xl">${item.icon}</span>
+                                        <span>${item.name}</span>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                        
+                        <!-- Drop zones -->
+                        <div class="lg:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div class="drop-zone bg-slate-700/50 border-2 border-dashed border-slate-500 rounded-lg p-6 min-h-48" 
+                                 data-category="hardware">
+                                <h4 class="font-semibold mb-3 text-center text-cyan-300">🔧 Hardware</h4>
+                                <div class="dropped-items space-y-2"></div>
+                            </div>
+                            
+                            <div class="drop-zone bg-slate-700/50 border-2 border-dashed border-slate-500 rounded-lg p-6 min-h-48" 
+                                 data-category="software">
+                                <h4 class="font-semibold mb-3 text-center text-purple-300">💻 Software</h4>
+                                <div class="dropped-items space-y-2"></div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <button id="checkDragDrop" class="mt-6 px-6 py-3 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-600 hover:to-blue-700 rounded-lg font-semibold transition-all">
+                        ✅ Periksa Jawaban
+                    </button>
+                </div>
+            `;
+        }
+
+        function generateSecurityContent(scenarios) {
+            let html = '<div class="space-y-6">';
+            
+            scenarios.forEach((scenario, index) => {
+                html += `
+                    <div class="security-scenario bg-red-900/20 border border-red-500/30 rounded-lg p-6" data-scenario="${index}">
+                        <div class="flex items-center mb-4">
+                            <span class="text-2xl mr-3 virus-effect">⚠️</span>
+                            <h4 class="text-lg font-semibold text-red-300">Ancaman: ${scenario.threat}</h4>
+                        </div>
+                        <p class="text-gray-300 mb-4">Pilih solusi keamanan yang tepat:</p>
+                        <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+                `;
+                
+                scenario.solutions.forEach((solution, solIndex) => {
+                    html += `
+                        <button class="security-option p-3 bg-slate-600 hover:bg-slate-500 rounded-lg transition-all border-2 border-transparent hover:border-green-500" 
+                                data-scenario="${index}" data-solution="${solIndex}">
+                            🛡️ ${solution}
+                        </button>
+                    `;
+                });
+                
+                html += `
+                        </div>
+                        <div class="explanation hidden mt-4 p-3 bg-green-900/20 border border-green-500/30 rounded-lg">
+                            <p class="text-green-300 text-sm"></p>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            html += '</div>';
+            return html;
+        }
+
+        function generateSimulationContent(scenarios) {
+            let html = '<div class="space-y-6">';
+            
+            scenarios.forEach((scenario, index) => {
+                html += `
+                    <div class="simulation-scenario bg-blue-900/20 border border-blue-500/30 rounded-lg p-6" data-scenario="${index}">
+                        <h4 class="text-lg font-semibold mb-2 text-blue-300">🏢 ${scenario.context}</h4>
+                        <p class="text-gray-300 mb-4">Kebutuhan: ${scenario.requirement}</p>
+                        <p class="text-gray-300 mb-4">Pilih solusi VoIP yang tepat:</p>
+                        <div class="space-y-3">
+                `;
+                
+                scenario.options.forEach((option, optIndex) => {
+                    html += `
+                        <button class="simulation-option w-full text-left p-4 bg-slate-600 hover:bg-slate-500 rounded-lg transition-all border-2 border-transparent hover:border-blue-500" 
+                                data-scenario="${index}" data-option="${optIndex}">
+                            <div class="flex justify-between items-center">
+                                <div>
+                                    <div class="font-semibold">${option.device}</div>
+                                    <div class="text-sm text-gray-300">Kapasitas: ${option.capacity}</div>
+                                </div>
+                                <span class="text-2xl">📞</span>
+                            </div>
+                        </button>
+                    `;
+                });
+                
+                html += '</div></div>';
+            });
+            
+            html += '</div>';
+            return html;
+        }
+
+        function setupLevelInteractions(level) {
+            if (level.type === 'quiz') {
+                setupQuizInteractions(level.questions);
+            } else if (level.type === 'drag-drop') {
+                setupDragDropInteractions();
+            } else if (level.type === 'security-scenario') {
+                setupSecurityInteractions(level.scenarios);
+            } else if (level.type === 'simulation') {
+                setupSimulationInteractions(level.scenarios);
+            }
+        }
+
+        function setupQuizInteractions(questions) {
+            let answeredQuestions = 0;
+            
+            document.querySelectorAll('.quiz-option').forEach(button => {
+                button.addEventListener('click', function() {
+                    const questionIndex = parseInt(this.dataset.question);
+                    const optionIndex = parseInt(this.dataset.option);
+                    const question = questions[questionIndex];
+                    
+                    // Disable all options for this question
+                    const questionDiv = this.closest('.quiz-question');
+                    const allOptions = questionDiv.querySelectorAll('.quiz-option');
+                    allOptions.forEach(opt => opt.disabled = true);
+                    
+                    if (optionIndex === question.correct) {
+                        this.classList.add('correct-answer', 'bg-green-600', 'border-green-400');
+                        gameState.score += 100;
+                        updateAIMessage(aiMessages.correct);
+                        playSound('correct');
+                    } else {
+                        this.classList.add('wrong-answer', 'bg-red-600', 'border-red-400');
+                        // Show correct answer
+                        allOptions[question.correct].classList.add('bg-green-600', 'border-green-400');
+                        updateAIMessage(aiMessages.wrong);
+                        playSound('wrong');
+                    }
+                    
+                    answeredQuestions++;
+                    document.getElementById('currentScore').textContent = gameState.score;
+                    
+                    if (answeredQuestions === questions.length) {
+                        setTimeout(() => {
+                            completeLevel();
+                        }, 2000);
+                    }
+                });
+            });
+        }
+
+        function setupDragDropInteractions() {
+            let draggedElement = null;
+            
+            // Drag start
+            document.querySelectorAll('.drag-item').forEach(item => {
+                item.addEventListener('dragstart', function(e) {
+                    draggedElement = this;
+                    this.classList.add('dragging');
+                });
+                
+                item.addEventListener('dragend', function() {
+                    this.classList.remove('dragging');
+                });
+            });
+            
+            // Drop zones
+            document.querySelectorAll('.drop-zone').forEach(zone => {
+                zone.addEventListener('dragover', function(e) {
+                    e.preventDefault();
+                    this.classList.add('drag-over');
+                });
+                
+                zone.addEventListener('dragleave', function() {
+                    this.classList.remove('drag-over');
+                });
+                
+                zone.addEventListener('drop', function(e) {
+                    e.preventDefault();
+                    this.classList.remove('drag-over');
+                    
+                    if (draggedElement) {
+                        const droppedItems = this.querySelector('.dropped-items');
+                        droppedItems.appendChild(draggedElement);
+                        draggedElement.classList.remove('cursor-grab');
+                        draggedElement.classList.add('cursor-default');
+                        draggedElement.draggable = false;
+                    }
+                });
+            });
+            
+            // Check answers
+            document.getElementById('checkDragDrop').addEventListener('click', function() {
+                let correct = 0;
+                let total = 0;
+                
+                document.querySelectorAll('.drop-zone').forEach(zone => {
+                    const category = zone.dataset.category;
+                    const items = zone.querySelectorAll('.drag-item');
+                    
+                    items.forEach(item => {
+                        total++;
+                        if (item.dataset.category === category) {
+                            correct++;
+                            item.classList.add('bg-green-600');
+                        } else {
+                            item.classList.add('bg-red-600');
+                        }
+                    });
+                });
+                
+                const score = Math.round((correct / total) * 100);
+                gameState.score += score;
+                document.getElementById('currentScore').textContent = gameState.score;
+                
+                if (score >= 70) {
+                    updateAIMessage(aiMessages.correct);
+                    playSound('correct');
+                } else {
+                    updateAIMessage(aiMessages.wrong);
+                    playSound('wrong');
+                }
+                
+                setTimeout(() => {
+                    completeLevel();
+                }, 2000);
+            });
+        }
+
+        function setupSecurityInteractions(scenarios) {
+            let answeredScenarios = 0;
+            
+            document.querySelectorAll('.security-option').forEach(button => {
+                button.addEventListener('click', function() {
+                    const scenarioIndex = parseInt(this.dataset.scenario);
+                    const solutionIndex = parseInt(this.dataset.solution);
+                    const scenario = scenarios[scenarioIndex];
+                    
+                    // Disable all options for this scenario
+                    const scenarioDiv = this.closest('.security-scenario');
+                    const allOptions = scenarioDiv.querySelectorAll('.security-option');
+                    allOptions.forEach(opt => opt.disabled = true);
+                    
+                    const explanationDiv = scenarioDiv.querySelector('.explanation');
+                    const explanationText = explanationDiv.querySelector('p');
+                    
+                    if (solutionIndex === scenario.correct) {
+                        this.classList.add('correct-answer', 'bg-green-600', 'border-green-400');
+                        gameState.score += 100;
+                        explanationText.textContent = `✅ Benar! ${scenario.explanation}`;
+                        updateAIMessage(aiMessages.correct);
+                        playSound('correct');
+                    } else {
+                        this.classList.add('wrong-answer', 'bg-red-600', 'border-red-400');
+                        allOptions[scenario.correct].classList.add('bg-green-600', 'border-green-400');
+                        explanationText.textContent = `❌ Salah. ${scenario.explanation}`;
+                        updateAIMessage(aiMessages.wrong);
+                        playSound('wrong');
+                    }
+                    
+                    explanationDiv.classList.remove('hidden');
+                    answeredScenarios++;
+                    document.getElementById('currentScore').textContent = gameState.score;
+                    
+                    if (answeredScenarios === scenarios.length) {
+                        setTimeout(() => {
+                            completeLevel();
+                        }, 3000);
+                    }
+                });
+            });
+        }
+
+        function setupSimulationInteractions(scenarios) {
+            let answeredScenarios = 0;
+            
+            document.querySelectorAll('.simulation-option').forEach(button => {
+                button.addEventListener('click', function() {
+                    const scenarioIndex = parseInt(this.dataset.scenario);
+                    const optionIndex = parseInt(this.dataset.option);
+                    const scenario = scenarios[scenarioIndex];
+                    const option = scenario.options[optionIndex];
+                    
+                    // Disable all options for this scenario
+                    const scenarioDiv = this.closest('.simulation-scenario');
+                    const allOptions = scenarioDiv.querySelectorAll('.simulation-option');
+                    allOptions.forEach(opt => opt.disabled = true);
+                    
+                    if (option.suitable) {
+                        this.classList.add('correct-answer', 'bg-green-600', 'border-green-400');
+                        gameState.score += 100;
+                        updateAIMessage(aiMessages.correct);
+                        playSound('correct');
+                    } else {
+                        this.classList.add('wrong-answer', 'bg-red-600', 'border-red-400');
+                        // Show correct answer
+                        scenario.options.forEach((opt, idx) => {
+                            if (opt.suitable) {
+                                allOptions[idx].classList.add('bg-green-600', 'border-green-400');
+                            }
+                        });
+                        updateAIMessage(aiMessages.wrong);
+                        playSound('wrong');
+                    }
+                    
+                    answeredScenarios++;
+                    document.getElementById('currentScore').textContent = gameState.score;
+                    
+                    if (answeredScenarios === scenarios.length) {
+                        setTimeout(() => {
+                            completeLevel();
+                        }, 2000);
+                    }
+                });
+            });
+        }
+
+        function completeLevel() {
+            gameState.levelScores[gameState.currentLevel - 1] = gameState.score;
+            updateAIMessage(aiMessages.levelComplete);
+            
+            document.getElementById('levelScore').textContent = gameState.score;
+            document.getElementById('totalScore').textContent = gameState.score;
+            
+            showScreen('levelCompleteScreen');
+        }
+
+        function continueToNextLevel() {
+            if (gameState.currentLevel < 5) {
+                gameState.currentLevel++;
+                loadLevel(gameState.currentLevel);
+                showScreen('levelScreen');
+            } else {
+                completeGame();
+            }
+        }
+
+        function retryLevel() {
+            // Reset level score
+            gameState.score -= gameState.levelScores[gameState.currentLevel - 1];
+            gameState.levelScores[gameState.currentLevel - 1] = 0;
+            
+            loadLevel(gameState.currentLevel);
+            showScreen('levelScreen');
+        }
+
+        function completeGame() {
+            updateAIMessage(aiMessages.gameComplete);
+            
+            document.getElementById('certificateName').textContent = gameState.playerData.name;
+            document.getElementById('finalScore').textContent = gameState.score;
+            
+            showScreen('gameCompleteScreen');
+        }
+
+        function restartGame() {
+            gameState = {
+                currentLevel: 1,
+                score: 0,
+                playerData: {},
+                levelScores: [0, 0, 0, 0, 0],
+                difficulty: 'medium',
+                timeLimit: 30,
+                currentTimer: null
+            };
+            
+            initGame();
+        }
+
+        // Utility Functions
+        function updateAIMessage(message) {
+            document.getElementById('aiText').textContent = message;
+        }
+
+        function playSound(type) {
+            // Sound effects would be implemented here if audio was supported
+            // For now, we'll use visual feedback
+            if (type === 'correct') {
+                document.body.style.backgroundColor = '#10b981';
+                setTimeout(() => {
+                    document.body.style.backgroundColor = '';
+                }, 200);
+            } else if (type === 'wrong') {
+                document.body.style.backgroundColor = '#ef4444';
+                setTimeout(() => {
+                    document.body.style.backgroundColor = '';
+                }, 200);
+            }
+        }
+
+        // Navigation Functions
+        function nextLevel() {
+            if (gameState.currentLevel < 5) {
+                continueToNextLevel();
+            }
+        }
+
+        function previousLevel() {
+            if (gameState.currentLevel > 1) {
+                gameState.currentLevel--;
+                loadLevel(gameState.currentLevel);
+            }
+        }
+
+        // Initialize the game when page loads
+        document.addEventListener('DOMContentLoaded', function() {
+            initGame();
+        });
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'972678dff2ade9c9',t:'MTc1NTc0MDk0OS4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
